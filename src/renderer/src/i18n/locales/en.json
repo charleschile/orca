@@ -95,6 +95,21 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
+    "chats": {
+      "saveFailed": "Could not save the chat order on this device.",
+      "rename": "Rename chat",
+      "untitled": "New chat",
+      "reopen": "Reopen chat",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "hide": "Hide",
+      "hidden": "Chat hidden from this workspace",
+      "undo": "Undo",
+      "new": "New chat in this workspace",
+      "failed": "Could not open a new chat.",
+      "restore": "Show hidden chats",
+      "recent": "Sort unpinned chats by last conversation"
+    },
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

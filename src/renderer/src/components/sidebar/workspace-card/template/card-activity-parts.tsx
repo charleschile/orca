@@ -3,6 +3,9 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import WorktreeCardAgents from '../activity/WorktreeCardAgents'
+import { NewWorkspaceChat } from '../chats/NewWorkspaceChat'
+import { WorkspaceChats } from '../chats/WorkspaceChats'
+import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { WorktreeCardAgentMarkStack } from '../activity/WorktreeCardAgentMarkStack'
 import {
   renderWorktreeCardIndicators,
@@ -70,6 +73,25 @@ function detailsHover(
 }
 
 export const CARD_ACTIVITY_PARTS = {
+  NewChat: part([], (_props, _children, card) =>
+    card.showWorkspaceChats ? (
+      <NewWorkspaceChat
+        workspace={card.worktree.id}
+        host={getWorktreeExecutionHostId(card.worktree, card.repo)}
+        disabled={card.isDeleting || card.isRuntimeDisconnected}
+        reserveDelete={card.showDeleteQuickAction}
+      />
+    ) : null
+  ),
+  Chats: part([], (_props, _children, card) =>
+    card.showWorkspaceChats ? (
+      <WorkspaceChats
+        worktree={card.worktree}
+        host={getWorktreeExecutionHostId(card.worktree, card.repo)}
+        active={card.isActive}
+      />
+    ) : null
+  ),
   StatusLane: part(['unreadAction'], (props, _children, card) => (
     <WorktreeCardStatusLane card={card} showUnreadAction={props.unreadAction === true} />
   )),
@@ -78,6 +100,7 @@ export const CARD_ACTIVITY_PARTS = {
       worktreeId={card.worktree.id}
       executionHostId={card.worktree.hostId}
       newCardStyle={card.newCardStyleV2}
+      separateChats={card.showWorkspaceChats}
       // Why: counterbalance the card stack gap so agents right after the title read as one group.
       className={props.tight === true ? '-mt-1' : 'mt-0'}
     />
@@ -86,7 +109,7 @@ export const CARD_ACTIVITY_PARTS = {
     <WorktreeCardAgentMarkStack
       worktreeId={card.worktree.id}
       executionHostId={card.worktree.hostId}
-      agents={card.inlineAgentRows}
+      agents={card.agentMarkRows}
       onHoverOpenChange={card.detailsHoverControl.handleHoverOpenChange}
       hasHoverDetails={props.hasHoverDetails === true}
     />

@@ -5,7 +5,7 @@ export function nativeChatSendShortcut(
   settings: { readonly nativeChatSendShortcut?: unknown } | null | undefined
 ): NativeChatSendShortcut {
   const shortcut = settings?.nativeChatSendShortcut
-  return shortcut === 'mod-enter' || shortcut === 'shift-enter' ? shortcut : 'enter'
+  return shortcut === 'enter' || shortcut === 'shift-enter' ? shortcut : 'mod-enter'
 }
 
 /** `alternate` sends the other way than the follow-up setting; its chord moves aside when Mod+Enter sends. */

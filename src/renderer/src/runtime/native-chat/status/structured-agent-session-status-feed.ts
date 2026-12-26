@@ -21,6 +21,8 @@ import { agentSessionStatusSleptAt } from '../../../../../shared/agent-session/v
 import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { subscribeStructuredAgentSessionStatus } from '../requests/structured-agent-session-subscriptions'
+import { structuredChatShownName } from '../naming/structured-chat-shown-name'
+import { WorkspaceChatIndex } from './workspace-chat-index'
 import { holdUntilRelayedHostFollowable } from '../../hosts/relayed-wsl-hosts/relayed-wsl-host-follow-hold'
 import {
   createStructuredAgentSessionStatusDispatch,
@@ -34,6 +36,7 @@ export type StructuredAgentSessionStatusFeedOwner = {
   getSnapshot: () => AgentSessionStatusSnapshot
   /** Updated in place alongside `getNamingRevision`; read entries, compare `getNamingRevision` for changes. */
   getNamingSnapshot: () => AgentSessionConversationNames
+  getWorkspaceChats: WorkspaceChatIndex['read']
   getNamingRevision: () => number
   getAssociationRevision: () => number
   getSessionSleepState: (sessionId: string) => number | null | undefined
@@ -60,6 +63,8 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
   // Updated in place like a keyed entity store: one session's change must not copy every retained summary.
   const snapshot = new Map<string, AgentSessionStatusSummary>()
   const names = new Map<string, AgentSessionConversationName>()
+  const chats = new WorkspaceChatIndex()
+  const naming = { getSnapshot: () => snapshot, getNamingSnapshot: () => names }
   let namingRevision = 0
   const associations = new AgentSessionAssociationObservation()
   let namingActiveSessionIds: Set<string> | null = null
@@ -122,6 +127,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
     for (const sessionId of applyAgentSessionStatusEvent(snapshot, event)) {
       touched.add(sessionId)
     }
+    chats.apply(event, (id) => structuredChatShownName(naming, id))
     emit(wholeHost ? null : touched)
   }
   const active = (candidate: number): boolean => activations.size > 0 && candidate === generation
@@ -276,6 +282,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
     },
     getSnapshot: () => snapshot,
     getNamingSnapshot: () => names,
+    getWorkspaceChats: chats.read,
     getNamingRevision: () => namingRevision,
     getAssociationRevision: () => associations.revision,
     getSessionSleepState: (sessionId) => {

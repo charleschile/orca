@@ -9,7 +9,10 @@ import { defineStreamingMethod, type RpcContext } from '../../../core'
 import { requireStructuredHost as requireHost } from '../creation/structured-agent-session-gate'
 import { structuredAgentSessionStatusSubscriptionId } from './structured-agent-session-subscription-id'
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
-import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
+import type {
+  AgentSessionConversationName,
+  AgentSessionStatusSummary
+} from '../../../../../../shared/agent-session/agent-session-wire'
 import { openTeammateChatFilter } from '../../../../../bots/team-share/teammate-workspace-view'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 import { runsForBot } from '../../../../../bots/chats/bot-session-tabs'
@@ -107,6 +110,34 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
         ? scopedRemovals(scoped, (sessionId) => Boolean(host.deps.store.getConversation(sessionId)))
         : null
       const mobile = ctx.clientKind === 'mobile'
+      const projectName = (
+        sessionId: string,
+        note?: AgentSessionConversationName
+      ): AgentSessionConversationName[] => {
+        const record = host.deps.store.getConversation(sessionId)
+        if (
+          !record ||
+          !clientReadsStructuredSessionAgent(ctx, record.provider) ||
+          !listed(sessionId)
+        ) {
+          return []
+        }
+        if (mobile || scoped) {
+          return note ? [note] : []
+        }
+        return [
+          {
+            sessionId,
+            conversationName: record.conversationName ?? null,
+            ...note,
+            sidebar: {
+              workspaceId: record.location.workspaceId,
+              createdAt: record.createdAt,
+              lastTurnAt: record.lastTurn?.at
+            }
+          }
+        ]
+      }
       const project = (session: AgentSessionStatusSummary): AgentSessionStatusSummary => {
         const base = mobile ? projectMobileStatusSummary(session) : session
         return ctx.runtime.bots !== undefined &&
@@ -128,14 +159,9 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
               ...event,
               ...(event.conversationNames
                 ? {
-                    conversationNames: event.conversationNames.filter((note) => {
-                      const record = host.deps.store.getConversation(note.sessionId)
-                      return (
-                        record &&
-                        clientReadsStructuredSessionAgent(ctx, record.provider) &&
-                        listed(note.sessionId)
-                      )
-                    })
+                    conversationNames: event.conversationNames.flatMap((note) =>
+                      projectName(note.sessionId, note)
+                    )
                   }
                 : {}),
               ...(event.namingActiveSessionIds
@@ -152,10 +178,12 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
                 : {}),
               sessions: visible.map(project)
             })
-          } else if (event.type === 'removed' && removals) {
-            const sessionIds = removals.removed(event.sessionIds)
+          } else if (event.type === 'removed') {
+            const sessionIds = removals?.removed(event.sessionIds) ?? event.sessionIds
             if (sessionIds.length > 0) {
-              emit({ ...event, sessionIds })
+              // Both closing and deleting retract status. Only a closed chat still has a record.
+              const closed = mobile || scoped ? [] : sessionIds.flatMap((id) => projectName(id))
+              emit({ type: 'removed', sessionIds, ...(closed.length ? { closed } : {}) })
             }
           } else if (event.type !== 'status') {
             emit(event)

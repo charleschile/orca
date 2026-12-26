@@ -81,6 +81,21 @@
     "failed": "無法開啟檔案。"
   },
   "sidebar": {
+    "chats": {
+      "saveFailed": "無法在此裝置上儲存聊天順序。",
+      "rename": "重新命名聊天",
+      "untitled": "新聊天",
+      "reopen": "重新開啟聊天",
+      "pin": "置頂",
+      "unpin": "取消置頂",
+      "hide": "隱藏",
+      "hidden": "已從此工作區隱藏聊天",
+      "undo": "復原",
+      "new": "在此工作區新增聊天",
+      "failed": "無法新增聊天。",
+      "restore": "顯示已隱藏的聊天",
+      "recent": "依最近對話時間排列未置頂的聊天"
+    },
     "botsSplit": {
       "resize": "調整 bots 與專案的大小"
     },

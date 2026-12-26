@@ -26970,6 +26970,21 @@
     }
   },
   "sidebar": {
+    "chats": {
+      "saveFailed": "无法在此设备上保存聊天顺序。",
+      "rename": "重命名聊天",
+      "untitled": "新聊天",
+      "reopen": "重新打开聊天",
+      "pin": "置顶",
+      "unpin": "取消置顶",
+      "hide": "隐藏",
+      "hidden": "聊天已从此工作区隐藏",
+      "undo": "撤销",
+      "new": "在此工作区新建聊天",
+      "failed": "无法新建聊天。",
+      "restore": "显示已隐藏的聊天",
+      "recent": "按最近对话时间排列未置顶的聊天"
+    },
     "worktreeCardsIntroNotice": {
       "classicTitle": "试用极简卡片",
       "v1Title": "了解极简卡片",

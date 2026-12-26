@@ -11,6 +11,7 @@ import { isAgentRowUnvisited } from './worktree-card-agent-ack-inputs'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
 import { cn } from '@/lib/class-names'
+import { chatPaneKeySessionId } from '../../../../../../shared/agent-session/view/chat-pane-address'
 import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
 import { CompactAgentExpansion } from './worktree-card-compact-agents'
 import { CompactAgentRow } from './worktree-card-compact-agent-row'
@@ -34,12 +35,14 @@ type Props = {
   executionHostId?: ExecutionHostId
   /** Fold compact agents behind the mark stack in the details row. */
   newCardStyle?: boolean
+  separateChats?: boolean
   className?: string
 }
 
 export default React.memo(function WorktreeCardAgents({
   worktreeId,
   executionHostId,
+  separateChats = false,
   newCardStyle = false,
   className
 }: Props) {
@@ -47,7 +50,12 @@ export default React.memo(function WorktreeCardAgents({
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
-  const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
+  const owned = useHostRootKeys(worktreeId, executionHostId, allRoots)
+  const picking = useIsWorktreePickingSendTarget(worktreeId, separateChats)
+  const roots = useMemo(
+    () => (separateChats && !picking ? owned.filter((key) => !chatPaneKeySessionId(key)) : owned),
+    [owned, separateChats, picking]
+  )
   return roots.length ? (
     <WorktreeCardAgentsGate
       worktreeId={worktreeId}

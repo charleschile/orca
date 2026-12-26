@@ -33,7 +33,11 @@ export function createThreadOwnerChangeCheck(hostId: ExecutionHostId) {
     !host || owner !== registration() || useAppStore.getState().activeOrcaProfileId !== profile
 }
 
-export async function startThread(destination: ThreadDestination, cancelled: () => boolean) {
+export async function startThread(
+  destination: ThreadDestination,
+  cancelled: () => boolean,
+  requestedSurface?: 'chat'
+) {
   const initial = useAppStore.getState()
   const { settings, activeWorktreeId } = initial
   if (!settings) {
@@ -118,6 +122,7 @@ export async function startThread(destination: ThreadDestination, cancelled: () 
   let opening = false
   const result = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
+    requestedSurface,
     agent,
     worktreeId: destinationId,
     workspaceExecutionHostId: host.id,

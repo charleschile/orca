@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { chatPaneKeySessionId } from '../../../../../../shared/agent-session/view/chat-pane-address'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { summarizeWorkspaceReviewChecks } from '../../../../../../shared/workspace-attachments/workspace-review-checks'
@@ -194,8 +195,30 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     settings: foundation.settings
   })
 
+  const showWorkspaceChats =
+    !props.affiliateListMode &&
+    !compactLine &&
+    !isWindowMarker &&
+    !worktree.isArchived &&
+    !worktree.isBare &&
+    !worktree.botOwner &&
+    !worktree.orchestrationProvenance
+  // Keep the full set for workspace status, but don't repeat named chats as agent marks.
+  const agentMarkRows = useMemo(() => {
+    const rows = secondary.inlineAgentRows
+    if (!showWorkspaceChats || !rows.length) {
+      return rows
+    }
+    const visible = rows.filter(
+      (row) => !chatPaneKeySessionId(row.activationPaneKey ?? row.paneKey)
+    )
+    return visible.length === rows.length ? rows : visible
+  }, [secondary.inlineAgentRows, showWorkspaceChats])
+
   return {
     ...props,
+    showWorkspaceChats,
+    agentMarkRows,
     isActive: effectiveIsActive,
     isActiveSurface: effectiveIsActiveSurface,
     ...foundation,

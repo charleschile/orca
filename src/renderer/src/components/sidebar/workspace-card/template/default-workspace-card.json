@@ -188,6 +188,10 @@
               },
               "children": [{ "el": "PrimaryStar" }]
             },
+            {
+              "el": "NewChat",
+              "when": "!vars.hasWindowMarker && !place.compactLine && !ws.isRenaming"
+            },
             { "el": "DeleteQuickAction", "when": "place.deleteQuickAction" }
           ]
         },
@@ -336,6 +340,7 @@
             "el": "LinearSetupPrompt",
             "when": "!vars.hasWindowMarker && place.isActive && links.linearIssue"
           },
+          { "el": "Chats", "when": "!vars.hasWindowMarker && !place.compactLine" },
           {
             "el": "Agents",
             "when": "vars.inlineAgents",

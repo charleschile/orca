@@ -19,6 +19,7 @@ import {
   legacyStructuredChatRenameOwner,
   executionHostIdForStructuredTarget
 } from '../session-ownership/structured-agent-session-owner'
+import { getStructuredLaunchStateBySessionId } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { sendTabChangeToLayoutOwner } from '@/store/terminals/tabs/presentation/tab-change-through-layout-owner'
 import {
   captureStructuredChatRename,
@@ -64,6 +65,11 @@ export async function renameStructuredChatTab(
 ): Promise<void> {
   let outcome: RenameOutcome
   try {
+    // A provisional tab can be edited before its host has created the chat. The host still decides an uncertain launch.
+    const launch = getStructuredLaunchStateBySessionId(tab.entityId)
+    if (launch?.intent.worktreeId === tab.worktreeId && launch.callers.outcome === 'pending') {
+      await launch.promise.catch(() => undefined)
+    }
     outcome = await submitRename(get, tab, title, opts, keepOnTab, action)
   } finally {
     action.finish()

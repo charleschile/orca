@@ -317,12 +317,13 @@ export type AgentSessionStatusSummary = {
   AgentSessionStatusPermissionFields
 
 export type AgentSessionConversationName = {
-  sessionId: string
   conversationName: string | null
+  /** Desktop workspace lists can reopen closed chats without reading their journals. */
+  sidebar?: { workspaceId: string; createdAt: number; lastTurnAt?: number }
   namingError?: AgentSessionNamingError
   /** The chat's agent, so an older fork can title itself from an unnamed source no longer open. */
   agent?: AgentSessionStatusSummary['agent']
-} & Pick<AgentSessionStatusSummary, 'conversationNameSource' | 'forkedFrom'>
+} & Pick<AgentSessionStatusSummary, 'sessionId' | 'conversationNameSource' | 'forkedFrom'>
 
 /** Retain projections after child eviction; idle remains idle. Tabs decide list membership, never this feed. */
 export type AgentSessionStatusEvent =
@@ -333,9 +334,8 @@ export type AgentSessionStatusEvent =
       conversationNames?: AgentSessionConversationName[]
     }
   | { type: 'status'; session: AgentSessionStatusSummary }
-  /** Deleted chats' sessions: readers drop their rows. Older hosts never send it; older readers
-   *  ignore the unknown type and keep the rows until they reload. */
-  | { type: 'removed'; sessionIds: string[] }
+  /** Status rows to drop. Desktop readers can still reopen the subset with saved conversations. */
+  | { type: 'removed'; sessionIds: string[]; closed?: AgentSessionConversationName[] }
   | { type: 'end' }
 
 // ─── Mutation envelope ──────────────────────────────────────────────────────

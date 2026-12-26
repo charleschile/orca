@@ -7,10 +7,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useThreadDisplay } from './ThreadDisplayMenu'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
+import { chatPaneKeySessionId } from '../../../../../shared/agent-session/view/chat-pane-address'
 import {
   activityThreadStatusId,
   threadAgentStateLabel
@@ -64,6 +65,32 @@ function ThreadStatusMark({ state, unread }: { state: ActivityThreadStatusId; un
   ) : null
 }
 
+function threadLabels(
+  thread: AgentPaneThread,
+  home: boolean,
+  display: ReturnType<typeof useThreadDisplay>,
+  t: Translate
+) {
+  const nameOnly = Boolean(thread.saved?.chat || chatPaneKeySessionId(thread.paneKey))
+  const showTime = !nameOnly && display.timestamp && thread.latestTimestamp > 0
+  const project = thread.repo?.displayName
+  const workspace = home
+    ? t('threads.home', 'Home')
+    : thread.worktree.displayName?.trim() || thread.worktree.branch?.trim()
+  const taskTitle =
+    thread.paneTitle.trim() || workspace || project || t('threads.untitled', 'New thread')
+  const location = [project, workspace !== project && workspace].filter(Boolean).join(' · ')
+  const badgeRepo = !nameOnly && display.projectBadge && thread.repo
+  const showProject = display.projectName || (display.workspaceName && !workspace)
+  const subtitle = [
+    showProject && project,
+    display.workspaceName && !home && (!showProject || workspace !== project) && workspace
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return { nameOnly, showTime, taskTitle, location, badgeRepo, subtitle }
+}
+
 export const ThreadCard = memo(function ThreadCard({
   thread,
   selected,
@@ -80,27 +107,17 @@ export const ThreadCard = memo(function ThreadCard({
   const t = useTranslate()
   const locale = useIntlLocale()
   const display = useThreadDisplay()
-  const showTime = display.timestamp && thread.latestTimestamp > 0
+  const { nameOnly, showTime, taskTitle, location, badgeRepo, subtitle } = threadLabels(
+    thread,
+    home,
+    display,
+    t
+  )
   const timestamp = useNowSnapshot(
     30000,
     (now) => (showTime ? formatUiShortTimeAgo(thread.latestTimestamp, locale, now) : ''),
     showTime
   )
-  const project = thread.repo?.displayName
-  const workspace = home
-    ? t('threads.home', 'Home')
-    : thread.worktree.displayName?.trim() || thread.worktree.branch?.trim()
-  const taskTitle =
-    thread.paneTitle.trim() || workspace || project || t('threads.untitled', 'New thread')
-  const location = [project, workspace !== project && workspace].filter(Boolean).join(' · ')
-  const badgeRepo = display.projectBadge && thread.repo
-  const showProject = display.projectName || (display.workspaceName && !workspace)
-  const subtitle = [
-    showProject && project,
-    display.workspaceName && !home && (!showProject || workspace !== project) && workspace
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const pending = !thread.latestEvent && !thread.currentAgentState && !thread.paneEntry
   const status = thread.saved?.pendingClose
     ? t('threads.stopUnconfirmed', 'Could not confirm the agent stopped. Retry Delete thread.')
@@ -123,6 +140,7 @@ export const ThreadCard = memo(function ThreadCard({
     <div
       className={cn(
         'group/thread worktree-agent-row-hover relative rounded-md text-[13px]',
+        nameOnly && 'text-sm',
         selected && 'bg-worktree-sidebar-accent'
       )}
     >
@@ -174,7 +192,7 @@ export const ThreadCard = memo(function ThreadCard({
       </Tooltip>
       <div className="pointer-events-none relative flex items-start gap-1.5 py-1.5 pl-3 pr-2">
         {badgeRepo && <RepoMark repo={badgeRepo} className="mt-0.5" />}
-        {display.agentIcon && (
+        {!nameOnly && display.agentIcon && (
           <span aria-hidden className="flex h-5 shrink-0 items-center">
             <AgentTypeIcon agentType={thread.agentType} size={14} />
           </span>
@@ -207,13 +225,13 @@ export const ThreadCard = memo(function ThreadCard({
               </span>
             )}
             {/* The empty slot keeps times aligned. */}
-            {display.status && (
+            {!nameOnly && display.status && (
               <span aria-hidden className="flex size-2.5 shrink-0">
                 {showState && <ThreadStatusMark state={state} unread={thread.unread} />}
               </span>
             )}
           </span>
-          {subtitle && (
+          {!nameOnly && subtitle && (
             <span aria-hidden className="mt-0.5 block truncate text-2xs text-muted-foreground">
               {subtitle}
             </span>
