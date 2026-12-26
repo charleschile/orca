@@ -147,6 +147,7 @@ const {
 const {
   buildMacShipItScheduling
 } = require('./scripts/desktop-distribution/macos/macos-shipit-scheduling.cjs')
+const { localMacSigning } = require('./scripts/desktop-distribution/macos/local-mac-signing.cjs')
 const {
   packageWindowsWerHelper
 } = require('./scripts/desktop-distribution/windows/package-windows-wer-helper.cjs')
@@ -198,6 +199,10 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
 const appId = 'com.stablyai.orca'
+const localSigner =
+  localBuildVersion && process.argv.includes('--mac')
+    ? localMacSigning(resolve(__dirname, '..'), appId)
+    : null
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -1033,6 +1038,8 @@ module.exports = {
     ...(isMacRelease
       ? { sign: resolve(__dirname, './scripts/desktop-distribution/macos/sign-mac-app.mjs') }
       : {}),
+    // Ask builder to invoke our signer even when its Apple identity search finds no trusted chain.
+    ...(localSigner ? { identity: '-', sign: localSigner.sign, timestamp: 'none' } : {}),
     signIgnore: [
       ...bundledRipgrepMacSignIgnore,
       ...BUNDLED_BUN_AOT_MAC_SIGN_IGNORE,
@@ -1118,7 +1125,7 @@ module.exports = {
   },
   // Why: release builds should fail if signing is unavailable instead of
   // silently downgrading to ad-hoc artifacts that look shippable in CI logs.
-  forceCodeSigning: isMacRelease,
+  forceCodeSigning: isMacRelease || Boolean(localSigner),
   dmg: {
     artifactName: 'orca-macos-${arch}.${ext}',
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
@@ -1304,6 +1311,7 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
       ? await packager.codeSigningInfo.value
       : null
   const identity =
+    localSigner?.identity ??
     process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
     process.env.CSC_NAME ??
     findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
@@ -1365,6 +1373,7 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
       ? await packager.codeSigningInfo.value
       : null
   const identity =
+    localSigner?.identity ??
     process.env.CSC_NAME ??
     findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
     (isMacRelease ? null : '-')

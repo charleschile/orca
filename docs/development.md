@@ -61,6 +61,12 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 - On macOS, `pnpm build` and `pnpm build:native` build universal (arm64 + x86_64) Swift helpers, which need full Xcode. If the Command Line Tools are the active developer directory, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
 
+### Reuse a signing identity for local Mac builds
+
+To keep Keychain access consistent between builds, run `security find-identity -p codesigning` on the Mac that holds the private key. Copy the certificate's 40-digit fingerprint, then run `git config --local orca.macSigningIdentity <fingerprint>` in this checkout. Keep the same certificate in your keychain for later builds.
+
+`pnpm build:mac` uses the pinned identity for the app and its helpers and verifies the result. A missing identity stops packaging. A self-signed certificate works for local use without adding a system trust root. Switching identities may require one new Keychain authorization. This setting stays in the checkout and does not affect Developer ID releases. Run `git config --local --unset orca.macSigningIdentity` to restore the default behavior.
+
 ## Scripts You Will Use
 
 Run these from the repository root. Scripts for the phone app are in [`mobile/README.md`](../mobile/README.md).
