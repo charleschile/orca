@@ -11,7 +11,10 @@ import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translat
 import { cn } from '@/lib/class-names'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
-import { chatPaneKeySessionId } from '../../../../../shared/agent-session/view/chat-pane-address'
+import { ChatPinButton } from '../workspace-card/chats/ChatPinButton'
+import { useChatOrder } from '../workspace-card/chats/use-chat-order'
+import { togglePin } from '../workspace-card/chats/chat-order'
+import { threadChat } from './thread-record'
 import {
   activityThreadStatusId,
   threadAgentStateLabel
@@ -65,13 +68,33 @@ function ThreadStatusMark({ state, unread }: { state: ActivityThreadStatusId; un
   ) : null
 }
 
+function ThreadChatPin({
+  chat,
+  name
+}: {
+  chat: NonNullable<ReturnType<typeof threadChat>>
+  name: string
+}) {
+  const { order, update } = useChatOrder(chat.host, chat.workspace)
+  return (
+    <span className="pointer-events-auto -my-0.5 inline-flex shrink-0">
+      <ChatPinButton
+        name={name}
+        pinned={order.pinned.includes(chat.id)}
+        onPin={() => update((current) => togglePin(current, chat.id, Date.now()))}
+      />
+    </span>
+  )
+}
+
 function threadLabels(
   thread: AgentPaneThread,
   home: boolean,
   display: ReturnType<typeof useThreadDisplay>,
   t: Translate
 ) {
-  const nameOnly = Boolean(thread.saved?.chat || chatPaneKeySessionId(thread.paneKey))
+  const chat = threadChat(thread)
+  const nameOnly = Boolean(chat)
   const showTime = !nameOnly && display.timestamp && thread.latestTimestamp > 0
   const project = thread.repo?.displayName
   const workspace = home
@@ -88,7 +111,7 @@ function threadLabels(
   ]
     .filter(Boolean)
     .join(' · ')
-  return { nameOnly, showTime, taskTitle, location, badgeRepo, subtitle }
+  return { chat, nameOnly, showTime, taskTitle, location, badgeRepo, subtitle }
 }
 
 export const ThreadCard = memo(function ThreadCard({
@@ -107,7 +130,7 @@ export const ThreadCard = memo(function ThreadCard({
   const t = useTranslate()
   const locale = useIntlLocale()
   const display = useThreadDisplay()
-  const { nameOnly, showTime, taskTitle, location, badgeRepo, subtitle } = threadLabels(
+  const { chat, nameOnly, showTime, taskTitle, location, badgeRepo, subtitle } = threadLabels(
     thread,
     home,
     display,
@@ -140,7 +163,7 @@ export const ThreadCard = memo(function ThreadCard({
     <div
       className={cn(
         'group/thread worktree-agent-row-hover relative rounded-md text-[13px]',
-        nameOnly && 'text-sm',
+        nameOnly && 'group/chat text-sm',
         selected && 'bg-worktree-sidebar-accent'
       )}
     >
@@ -213,6 +236,7 @@ export const ThreadCard = memo(function ThreadCard({
               {taskTitle}
             </span>
             {action}
+            {chat && <ThreadChatPin chat={chat} name={taskTitle} />}
             {showTime && (
               <span
                 aria-hidden

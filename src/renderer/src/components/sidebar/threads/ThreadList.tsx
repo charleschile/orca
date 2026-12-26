@@ -1,4 +1,5 @@
 import { useThreadOrder } from './use-thread-order'
+import { useChatOrderLookup } from '../workspace-card/chats/use-chat-order'
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
@@ -32,8 +33,10 @@ export function ThreadList({
   const savedTop = useRef<number | null>(null)
   const count = doneThreads.length + (closed?.doneThreads.length ?? 0)
   const hasDone = count > 0
-  const openOrder = useThreadOrder(threads, closed?.threads)
+  const orders = useChatOrderLookup()
+  const openOrder = useThreadOrder(orders, threads, closed?.threads)
   const doneOrder = useThreadOrder(
+    orders,
     expanded ? doneThreads : [],
     expanded ? closed?.doneThreads : undefined
   )

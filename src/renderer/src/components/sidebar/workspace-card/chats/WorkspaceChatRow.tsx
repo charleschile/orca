@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { ChatPinButton } from './ChatPinButton'
 import { ChatNameEditor } from './ChatNameEditor'
 import type { ChatRow } from './chat-order'
 
@@ -19,15 +20,6 @@ type ChatRowActions = {
   pin: () => void
   hide: () => void
   remove: () => void
-}
-
-export function WorkspaceChatLabel({ name, pinned }: { name: string; pinned: boolean }) {
-  return (
-    <>
-      {pinned && <Pin aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
-      <span className="min-w-0 truncate">{name}</span>
-    </>
-  )
 }
 
 export function WorkspaceChatRow({
@@ -43,6 +35,7 @@ export function WorkspaceChatRow({
 }) {
   const t = useTranslate()
   const name = row.name || t('sidebar.chats.untitled', 'New chat')
+  const pinLabel = pinned ? t('sidebar.chats.unpin', 'Unpin') : t('sidebar.chats.pin', 'Pin')
   const [editing, setEditing] = useState<string | null>(null)
   const click = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const cancelClick = () => clearTimeout(click.current)
@@ -83,54 +76,65 @@ export function WorkspaceChatRow({
       ) : (
         <ContextMenu>
           <ContextMenuTrigger asChild>
-            <button
-              {...attributes}
-              {...listeners}
-              type="button"
-              title={name}
-              aria-label={name}
-              aria-current={selected || undefined}
-              data-current={selected || undefined}
-              draggable={false}
+            <div
               className={cn(
-                'flex h-full w-full min-w-0 touch-none items-center gap-1.5 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring',
-                isDragging
-                  ? 'cursor-grabbing text-popover-foreground'
-                  : 'cursor-pointer hover:bg-worktree-sidebar-accent',
-                selected
-                  ? 'bg-worktree-sidebar-accent font-medium text-worktree-sidebar-accent-foreground'
-                  : row.tabId
-                    ? 'text-foreground/85'
-                    : 'text-muted-foreground'
+                'group/chat flex h-full w-full min-w-0 items-center rounded-md pe-1',
+                selected ? 'bg-worktree-sidebar-accent' : 'hover:bg-worktree-sidebar-accent'
               )}
-              onMouseDown={(event) => {
-                if (event.button === 0) {
-                  // Do not let the draggable workspace card claim this gesture.
-                  event.preventDefault()
-                  cancelClick()
-                }
-              }}
-              onClick={(event) => {
-                cancelClick()
-                if (!event.detail) {
-                  actions.open()
-                } else if (event.detail === 1) {
-                  click.current = setTimeout(actions.open, 280)
-                }
-              }}
-              onDoubleClick={edit}
-              onContextMenu={cancelClick}
-              onKeyDown={(event) => {
-                if (event.key === 'F2') {
-                  event.preventDefault()
-                  edit()
-                } else {
-                  listeners?.onKeyDown?.(event)
-                }
-              }}
             >
-              <WorkspaceChatLabel name={name} pinned={pinned} />
-            </button>
+              <button
+                {...attributes}
+                {...listeners}
+                type="button"
+                title={name}
+                aria-label={name}
+                aria-current={selected || undefined}
+                data-current={selected || undefined}
+                draggable={false}
+                className={cn(
+                  'flex h-full min-w-0 flex-1 touch-none items-center rounded-md ps-2 pe-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring',
+                  isDragging ? 'cursor-grabbing text-popover-foreground' : 'cursor-pointer',
+                  selected
+                    ? 'font-medium text-worktree-sidebar-accent-foreground'
+                    : row.tabId
+                      ? 'text-foreground/85'
+                      : 'text-muted-foreground'
+                )}
+                onMouseDown={(event) => {
+                  if (event.button === 0) {
+                    // Do not let the draggable workspace card claim this gesture.
+                    event.preventDefault()
+                    cancelClick()
+                  }
+                }}
+                onClick={(event) => {
+                  cancelClick()
+                  if (!event.detail) {
+                    actions.open()
+                  } else if (event.detail === 1) {
+                    click.current = setTimeout(actions.open, 280)
+                  }
+                }}
+                onDoubleClick={edit}
+                onContextMenu={cancelClick}
+                onKeyDown={(event) => {
+                  if (event.key === 'F2') {
+                    event.preventDefault()
+                    edit()
+                  } else {
+                    listeners?.onKeyDown?.(event)
+                  }
+                }}
+              >
+                <span className="truncate">{name}</span>
+              </button>
+              <ChatPinButton
+                name={name}
+                pinned={pinned}
+                onPointerDown={cancelClick}
+                onPin={actions.pin}
+              />
+            </div>
           </ContextMenuTrigger>
           <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
             {!row.tabId && (
@@ -141,7 +145,7 @@ export function WorkspaceChatRow({
             )}
             <ContextMenuItem onSelect={actions.pin}>
               {pinned ? <PinOff /> : <Pin />}
-              {pinned ? t('sidebar.chats.unpin', 'Unpin') : t('sidebar.chats.pin', 'Pin')}
+              {pinLabel}
             </ContextMenuItem>
             <ContextMenuItem onSelect={edit}>
               <Pencil />

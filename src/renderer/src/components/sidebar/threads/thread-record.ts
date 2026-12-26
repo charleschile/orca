@@ -74,6 +74,19 @@ export async function saveChanges(profile: string, rows: SavedThread[], removed:
   await committedTransaction(tx)
 }
 
+export function threadChat(thread: SidebarThread) {
+  const id = thread.saved?.chat ?? chatPaneKeySessionId(thread.paneKey)
+  if (!id) {
+    return null
+  }
+  return {
+    id,
+    host:
+      thread.saved?.host ?? getWorktreeExecutionHostId(thread.worktree, thread.repo ?? undefined),
+    workspace: thread.saved?.workspace ?? thread.worktree.id
+  }
+}
+
 export function describe(thread: SidebarThread, reported: string | undefined): SavedThread | null {
   const { paneKey: pane, agentType: agent, worktree, tab } = thread
   const chat = chatPaneKeySessionId(pane)

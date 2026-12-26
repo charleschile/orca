@@ -32,7 +32,8 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { forgetChat, togglePin, type ChatRow } from './chat-order'
 import { useWorkspaceChats } from './use-workspace-chats'
-import { WorkspaceChatLabel, WorkspaceChatRow } from './WorkspaceChatRow'
+import { ChatPinIcon } from './ChatPinButton'
+import { WorkspaceChatRow } from './WorkspaceChatRow'
 
 const vertical: Modifier[] = [({ transform }) => ({ ...transform, x: 0 })]
 const withinList: CollisionDetection = (args) => {
@@ -172,7 +173,7 @@ function ChatList({
             actions={{
               open: () => open(row),
               rename: (name) => rename(row, name),
-              pin: () => update((order) => togglePin(order, row, regular, Date.now())),
+              pin: () => update((order) => togglePin(order, row.id, Date.now(), regular)),
               hide: () => hide(row.id),
               remove: () => void remove(row.id)
             }}
@@ -220,12 +221,14 @@ function ChatList({
             {drag && (
               <div
                 aria-hidden
-                className="flex h-full items-center gap-1.5 rounded-md bg-popover px-2 text-sm font-medium text-popover-foreground shadow-floating ring-1 ring-border"
+                className="flex h-full items-center gap-1 rounded-md bg-popover ps-2 pe-1 text-sm font-medium text-popover-foreground shadow-floating ring-1 ring-border"
               >
-                <WorkspaceChatLabel
-                  name={drag.row.name || t('sidebar.chats.untitled', 'New chat')}
-                  pinned={drag.isPinned}
-                />
+                <span className="flex-1 truncate">
+                  {drag.row.name || t('sidebar.chats.untitled', 'New chat')}
+                </span>
+                <span className="inline-flex size-6 shrink-0 items-center justify-center">
+                  <ChatPinIcon pinned={drag.isPinned} />
+                </span>
               </div>
             )}
           </DragOverlay>,
